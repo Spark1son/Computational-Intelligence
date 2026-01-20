@@ -1,0 +1,99 @@
+% TSK Fuzzy Model Training on Haberman's Survival Dataset
+% Using Subtractive Clustering (Class Independent approach)
+
+% Author: (Modified version)
+
+clear;
+clc;
+rng(42);   
+dataset = load('haberman.data');
+dataset_sorted = sortrows(dataset, size(dataset,2));
+
+%% Partition into training, validation and testing sets
+normalizeFlag = 1;
+[trainSet,valSet,testSet] = split_scale(dataset_sorted, normalizeFlag);
+
+%% Define clustering options for two models (small vs. large radius)
+% Model A: fine partitioning (smaller influence range)
+scOpts(1) = genfisOptions('SubtractiveClustering', ...
+                          'ClusterInfluenceRange', 0.2);
+% Model B: coarser partitioning (larger influence range)
+scOpts(2) = genfisOptions('SubtractiveClustering', ...
+                          'ClusterInfluenceRange', 0.8);
+
+%% Loop through both model configurations
+for m=1:2
+    
+    % Generate initial fuzzy inference system using training data
+    initFIS = genfis(trainSet(:,1:end-1), trainSet(:,end), scOpts(m));
+    
+    % Train with ANFIS (hybrid learning)
+    [trainedFIS,trainErr,~,validFIS,valErr] = ...
+        anfis(trainSet, initFIS, [100 0 0.01 0.9 1.1], [], valSet);
+    
+    % Evaluate performance on test data
+    predictedLabels = round(evalfis(testSet(:,1:end-1), validFIS));
+    
+    %% Plot final membership functions after training
+    figure;
+    sgtitle(sprintf('Learned MFs after Training - TSK Model %d', m));
+    
+    for inp=1:3
+        [xGrid, mfVals] = plotmf(trainedFIS,'input',inp);
+        subplot(3,3,inp);
+        plot(xGrid,mfVals);
+        xlabel(sprintf('Input %d Memberships', inp));
+    end
+    
+    %% Plot learning curves
+    figure;
+    plot([trainErr valErr],'LineWidth',2); grid on;
+    xlabel('Epochs');
+    ylabel('Error Value');
+    legend('Training','Validation');
+    title(sprintf('Learning Curve - Model %d', m));
+    
+    %% Build confusion/error matrix
+    classLabels = unique(dataset(:, end));
+    confMat = zeros(length(classLabels));
+    
+    for idx = 1:size(testSet,1)
+        row = find(classLabels == predictedLabels(idx));
+        col = find(classLabels == testSet(idx, end));
+        confMat(row, col) = confMat(row, col) + 1;
+    end
+    
+    % Overall Accuracy
+    OA = trace(confMat)/size(testSet,1);
+    
+    % Producer's Accuracy
+    colSum = sum(confMat,1);
+    for c = 1:length(colSum)
+        prodAcc(c) = confMat(c,c)/colSum(c);
+    end
+    
+    % User's Accuracy
+    rowSum = sum(confMat,2);
+    for r = 1:length(rowSum)
+        userAcc(r) = confMat(r,r)/rowSum(r);
+    end
+    
+    % Kappa coefficient
+    expectedAgreement = sum(rowSum.*colSum') / (size(testSet,1)^2);
+    kappa = (OA - expectedAgreement) / (1 - expectedAgreement);
+    
+    %% Display performance results
+    fprintf('\n===================================================\n');
+    fprintf('Results for TSK Model %d\n', m);
+    fprintf('\nConfusion Matrix:\n');
+    disp(confMat);
+    fprintf('Overall Accuracy (OA): %.3f\n', OA);
+    fprintf('Producer Accuracy (PA): '); fprintf('%.3f ', prodAcc); fprintf('\n');
+    fprintf('User Accuracy (UA): '); fprintf('%.3f ', userAcc); fprintf('\n');
+    fprintf('Kappa Coefficient: %.3f\n', kappa);
+    fprintf('===================================================\n');
+    
+
+    %% CLASS DEPENDENT SMALL VS LARGE 
+    
+end
