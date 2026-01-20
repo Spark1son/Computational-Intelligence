@@ -1,0 +1,52 @@
+course:
+  name: Computational Intelligence
+  focus:
+    - Fuzzy Logic
+    - Fuzzy Control
+    - Regression
+    - Classification
+
+folders:
+  1st-Project:
+    topic: Fuzzy Control System
+    questions:
+      - Design a fuzzy controller
+      - Simulate system behavior
+      - Analyze disturbances
+    answers:
+      - FIS design
+      - Simulink simulations
+      - Performance evaluation
+
+  2nd-Project:
+    topic: Fuzzy Car Control
+    questions:
+      - Control vehicle motion using fuzzy logic
+      - Compare manual and tuned FIS
+    answers:
+      - Two FIS implementations
+      - Closed-loop simulations
+
+  3rd-Project:
+    topic: Regression
+    questions:
+      - Apply CI methods to regression
+      - Evaluate prediction accuracy
+    answers:
+      - Regression models
+      - Error analysis
+
+  4th-Project:
+    topic: Classification
+    questions:
+      - Classify data using TSK fuzzy systems
+      - Evaluate real datasets
+    answers:
+      - TSK classifiers
+      - Dataset-based evaluation
+
+tools:
+  language: MATLAB
+  environments:
+    - Simulink
+    - Fuzzy Logic Toolbox
